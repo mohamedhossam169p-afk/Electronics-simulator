@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>VoltLab Studio — Eng. Mohamed Hossam</title>
+  <style>
+    :root {
+      --bg: #050912;
+      --panel: #0c1424;
+      --panel-2: #132038;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --green: #22c55e;
+      --copper: #f59e0b;
+      --blue: #3b82f6;
+      --red: #ef4444;
+      --border: rgba(148, 163, 184, 0.22);
+    }
+
+    * { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      width: 100%;
+      max-width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+    }
+
+    /* ===== شاشة الترحيب السينمائية ===== */
+    #intro {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: #04070f;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.65s ease, transform 0.65s ease;
+    }
+    #intro.hide { opacity: 0; transform: scale(1.04); pointer-events: none; }
+    #introCanvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .intro-ui {
+      position: relative;
+      z-index: 2;
+      width: min(92vw, 520px);
+      text-align: center;
+      padding: 18px;
+      pointer-events: none;
+    }
+    .intro-tag {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      letter-spacing: 1px;
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      margin-bottom: 12px;
+    }
+    .intro-name {
+      direction: ltr;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: clamp(1.25rem, 5.8vw, 2.25rem);
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: #fff;
+      text-shadow: 0 0 24px rgba(56, 189, 248, 0.75), 0 0 48px rgba(34, 197, 94, 0.35);
+      min-height: 2.6rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .intro-sub { margin-top: 6px; font-size: clamp(0.75rem, 3.2vw, 0.92rem); color: #cbd5e1; opacity: 0.9; }
+    .intro-bar-wrap {
+      margin: 18px auto 0;
+      width: min(76vw, 300px);
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.2);
+      overflow: hidden;
+    }
+    .intro-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--cyan), var(--green), var(--copper));
+      transition: width 0.25s linear;
+    }
+    .skip-btn {
+      position: fixed;
+      bottom: max(18px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 210;
+      background: rgba(12, 20, 36, 0.9);
+      color: #e2e8f0;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 999px;
+      padding: 8px 20px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    /* ===== المختبر الرئيسي ===== */
+    #app {
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      width: 100%;
+      max-width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      width: 100%;
+    }
+    .hdr-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      width: 100%;
+    }
+    .brand { font-size: 0.84rem; font-weight: 800; color: #fff; white-space: nowrap; }
+    .dev-badge {
+      direction: ltr;
+      font-size: 0.64rem;
+      font-weight: 700;
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .hdr-btns {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 4px;
+      width: 100%;
+    }
+
+    button {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 2px;
+      font-size: 0.68rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: center;
+    }
+    button.on { border-color: var(--green); background: rgba(34, 197, 94, 0.2); color: #dcfce7; }
+    button.pcb { border-color: var(--copper); background: rgba(245, 158, 11, 0.22); color: #fef3c7; }
+    button.cut { border-color: #f97316; background: rgba(249, 115, 22, 0.22); color: #ffedd5; }
+    button.danger { border-color: rgba(239,68,68,0.55); color: #fecaca; }
+
+    #stageWrap {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #040811;
+      touch-action: none;
+    }
+    #stage { position: absolute; inset: 0; transform-origin: 0 0; }
+    #gridBg {
+      position: absolute;
+      inset: -3000px;
+      background-image:
+        linear-gradient(to right, rgba(56,189,248,0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(56,189,248,0.06) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    #stageWrap.pcb-mode #gridBg {
+      background-color: #051610;
+      background-image:
+        linear-gradient(to right, rgba(34,197,94,0.12) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(34,197,94,0.12) 1px, transparent 1px);
+    }
+
+    svg.layer { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; z-index: 3; }
+    svg.layer path.wire-hit { pointer-events: stroke; cursor: pointer; }
+    svg.layer path.wire-vis { pointer-events: none; }
+
+    @keyframes flowDash { to { stroke-dashoffset: -28; } }
+    .wire-flow { stroke-dasharray: 7 5; animation: flowDash 0.7s linear infinite; }
+
+    .comp {
+      position: absolute;
+      width: 98px;
+      background: linear-gradient(180deg, #111c33 0%, #0a1120 100%);
+      border: 1.8px solid rgba(148, 163, 184, 0.32);
+      border-radius: 12px;
+      padding: 6px 7px;
+      z-index: 4;
+      box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+      touch-action: none;
+    }
+    .comp.sel { border-color: var(--cyan); box-shadow: 0 0 0 2px rgba(56,189,248,0.3); }
+    .comp.active { border-color: var(--green); box-shadow: 0 0 18px rgba(34,197,94,0.5); }
+    .comp.short { border-color: var(--red); box-shadow: 0 0 20px rgba(239,68,68,0.7); }
+
+    .comp-top { display: flex; justify-content: space-between; align-items: center; gap: 2px; margin-bottom: 3px; }
+    .comp-name { font-size: 0.64rem; font-weight: 800; color: #f8fafc; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .comp-tag { font-size: 0.54rem; color: var(--cyan); background: rgba(56,189,248,0.14); padding: 1px 4px; border-radius: 4px; font-family: monospace; }
+
+    .comp-body {
+      position: relative; height: 28px; border-radius: 7px;
+      background: rgba(4, 8, 18, 0.75); border: 1px solid rgba(148, 163, 184, 0.14);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .led-bulb {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: #334155; position: absolute; left: 6px; top: 50%; transform: translateY(-50%);
+    }
+    .comp.active .led-bulb { background: #22c55e; box-shadow: 0 0 10px #22c55e; }
+
+    .comp-foot {
+      margin-top: 3px; display: flex; justify-content: space-between; align-items: center;
+      font-size: 0.6rem; color: #cbd5e1; font-family: monospace;
+    }
+    .pol { font-weight: 800; }
+    .pol.plus { color: #f87171; }
+    .pol.minus { color: #60a5fa; }
+
+    .pin {
+      position: absolute; top: 50%; transform: translateY(-50%);
+      width: 17px; height: 17px; border-radius: 50%; border: 2px solid #050912; z-index: 6;
+      display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 900; color: #fff;
+    }
+    .pin.l { right: -9px; background: var(--red); }
+    .pin.r { left: -9px; background: var(--blue); }
+    .pin.target { transform: translateY(-50%) scale(1.25); outline: 3px solid #facc15; }
+
+    /* HUD منضبط داخل العرض */
+    .hud {
+      position: absolute; top: 6px; right: 6px; left: 78px; z-index: 15;
+      background: rgba(12, 20, 36, 0.9); border: 1px solid var(--border);
+      border-radius: 9px; padding: 5px 8px; font-size: 0.64rem;
+      display: flex; justify-content: space-between; gap: 4px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      backdrop-filter: blur(8px);
+    }
+    .zoom-ctl { position: absolute; top: 6px; left: 6px; z-index: 15; display: flex; gap: 3px; }
+    .zoom-ctl button { width: 32px; height: 28px; padding: 0; font-size: 0.8rem; }
+
+    /* شريط سفلي كامل لا يخرج عن الشاشة */
+    nav.bar {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 4px;
+      padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      width: 100%;
+    }
+    nav.bar button { font-size: 0.66rem; padding: 7px 2px; }
+
+    .drawer {
+      position: fixed; left: 0; right: 0; bottom: 54px; max-height: 64dvh;
+      background: var(--panel); border-top: 1.5px solid var(--cyan);
+      border-radius: 16px 16px 0 0; padding: 12px 14px calc(14px + env(safe-area-inset-bottom));
+      overflow-y: auto; z-index: 60; display: none; box-shadow: 0 -16px 40px rgba(0,0,0,0.72);
+    }
+    .drawer.open { display: block; }
+
+    .search-row { display: flex; gap: 6px; margin-bottom: 8px; }
+    .search-row input {
+      flex: 1; padding: 9px 10px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--panel-2); color: #fff; font-size: 0.82rem;
+    }
+    .chips { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px; }
+    .chip {
+      padding: 5px 10px; border-radius: 999px; font-size: 0.72rem;
+      background: var(--panel-2); border: 1px solid var(--border); color: var(--muted); white-space: nowrap; cursor: pointer;
+    }
+    .chip.active { background: rgba(56,189,248,0.18); border-color: var(--cyan); color: #fff; }
+
+    .lib-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .lib-card {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px;
+      padding: 9px; display: flex; flex-direction: column; gap: 5px; cursor: pointer;
+    }
+    .lib-card-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.76rem; font-weight: 700; }
+    .lib-card-meta { font-size: 0.64rem; color: var(--muted); display: flex; justify-content: space-between; }
+
+    .preset-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 0.75rem; color: var(--muted); margin-bottom: 4px; }
+    .field input, .field select, textarea {
+      width: 100%; padding: 8px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--panel-2); color: var(--text); font-size: 0.82rem;
+    }
+    canvas#scope { width: 100%; height: 120px; background: #040910; border: 1px solid var(--border); border-radius: 10px; }
+  </style>
+</head>
+<body>
+
+  <!-- شاشة الترحيب -->
+  <div id="intro">
+    <canvas id="introCanvas"></canvas>
+    <div class="intro-ui">
+      <div class="intro-tag">ELECTRONIC CIRCUIT & PCB STUDIO</div>
+      <div class="intro-name" id="typedName"></div>
+      <div class="intro-sub">محاكاة الدوائر • باور سبلاي • مكتبة عناصر • مسارات PCB</div>
+      <div class="intro-bar-wrap"><div class="intro-bar" id="introBar"></div></div>
+    </div>
+    <button class="skip-btn" id="skipBtn">دخول مباشر ←</button>
+  </div>
+
+  <!-- التطبيق -->
+  <div id="app">
+    <header>
+      <div class="hdr-top">
+        <div class="brand">VoltLab Studio</div>
+        <div class="dev-badge">Eng. Mohamed Hossam</div>
+      </div>
+      <div class="hdr-btns">
+        <button id="runBtn" class="on">تشغيل</button>
+        <button id="modeBtn">أسلاك</button>
+        <button id="cutBtn">قطع</button>
+        <button id="rotBtn">تدوير</button>
+        <button id="fitBtn">توسيط</button>
+      </div>
+    </header>
+
+    <div id="stageWrap">
+      <div id="stage">
+        <div id="gridBg"></div>
+        <svg class="layer" id="pcbLayerSvg"></svg>
+        <svg class="layer" id="wireLayerSvg"></svg>
+      </div>
+
+      <div class="zoom-ctl">
+        <button id="zIn">+</button>
+        <button id="zOut">-</button>
+      </div>
+      <div class="hud">
+        <span>الحالة: <strong id="hudState">-</strong></span>
+        <span>V: <strong id="hudV">0V</strong></span>
+        <span>I: <strong id="hudI">0mA</strong></span>
+        <span>P: <strong id="hudP">0W</strong></span>
+      </div>
+    </div>
+
+    <nav class="bar">
+      <button data-d="dLib">العناصر</button>
+      <button data-d="dPsu">PSU</button>
+      <button data-d="dProp">الخصائص</button>
+      <button data-d="dPcb">PCB</button>
+      <button data-d="dScope">سكوب</button>
+    </nav>
+  </div>
+
+  <!-- الأدراج -->
+  <div class="drawer" id="dLib">
+    <div class="preset-row">
+      <button data-preset="led">دائرة LED</button>
+      <button data-preset="switch">تحكم بمفتاح</button>
+      <button data-preset="divider">مقسم جهد</button>
+    </div>
+    <div class="search-row">
+      <input id="libSearch" placeholder="ابحث بالاسم أو القيمة (LED, 555, MOSFET, GND...)" />
+      <button id="clearSearchBtn">مسح</button>
+    </div>
+    <div class="chips" id="catChips"></div>
+    <div class="lib-grid" id="libGrid"></div>
+  </div>
+
+  <div class="drawer" id="dPsu">
+    <div class="field">
+      <label>جهد الباور سبلاي: <strong id="psuVLbl">12.0V</strong></label>
+      <input type="range" id="psuV" min="0" max="30" step="0.5" value="12" />
+    </div>
+    <div class="field">
+      <label>حد التيار: <strong id="psuILbl">1.0A</strong></label>
+      <input type="range" id="psuI" min="0.1" max="5" step="0.1" value="1" />
+    </div>
+  </div>
+
+  <div class="drawer" id="dProp">
+    <div id="propContent">اختر عنصرًا من اللوحة.</div>
+    <button id="delNodeBtn" class="danger" style="width:100%;margin-top:8px;">حذف العنصر المحدد</button>
+  </div>
+
+  <div class="drawer" id="dPcb">
+    <div class="field">
+      <label>طبقة المسار</label>
+      <select id="pcbLayer">
+        <option value="top">أمامية نحاسية (Top)</option>
+        <option value="bottom">خلفية زرقاء (Bottom)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>سمك المسار (px)</label>
+      <input type="number" id="pcbWidth" value="4" min="2" max="14" />
+    </div>
+    <div style="display:flex;gap:6px;margin-bottom:10px;">
+      <button id="undoTrack" style="flex:1;">تراجع عن مسار</button>
+      <button id="clearAll" class="danger" style="flex:1;">مسح اللوحة</button>
+    </div>
+    <div class="field">
+      <label>حفظ / استيراد JSON</label>
+      <textarea id="ioBox" rows="3" placeholder="JSON المشروع..."></textarea>
+      <div style="display:flex;gap:6px;margin-top:6px;">
+        <button id="exportBtn" style="flex:1;">تصدير</button>
+        <button id="importBtn" style="flex:1;">استيراد</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="drawer" id="dScope">
+    <div style="font-size:0.78rem;color:var(--muted);margin-bottom:6px;">إشارة التيار / الجهد اللحظية</div>
+    <canvas id="scope" width="400" height="120"></canvas>
+  </div>
+
+  <script>
+    /* ===== أنيميشن شاشة الترحيب ===== */
+    const introCanvas = document.getElementById("introCanvas");
+    const ictx = introCanvas.getContext("2d");
+    const typedName = document.getElementById("typedName");
+    const introBar = document.getElementById("introBar");
+    const introEl = document.getElementById("intro");
+
+    const SYMBOLS = ["Ω", "IC", "⚡", "LED", "GND", "555", "Q", "μF", "V", "PCB"];
+    let drops = [], pulses = [], introRaf = null, introDone = false;
+
+    function resizeIntro() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      introCanvas.width = window.innerWidth * dpr;
+      introCanvas.height = window.innerHeight * dpr;
+      ictx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function initIntro() {
+      resizeIntro();
+      const w = window.innerWidth, h = window.innerHeight;
+      const count = Math.max(18, Math.floor(w / 26));
+      drops = Array.from({ length: count }, (_, i) => ({
+        x: (i + 0.5) * (w / count), y: Math.random() * -h,
+        speed: 1.6 + Math.random() * 2.8, sym: SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)],
+        alpha: 0.25 + Math.random() * 0.55
+      }));
+      pulses = Array.from({ length: 7 }, (_, i) => ({
+        y: (h * 0.18) + i * (h * 0.11), x: Math.random() * w,
+        speed: 2.5 + Math.random() * 3.5, color: i % 2 ? "#38bdf8" : "#22c55e"
+      }));
+
+      const fullName = "Eng. Mohamed Hossam";
+      let idx = 0;
+      const startTime = performance.now();
+      const typeTimer = setInterval(() => {
+        idx++;
+        typedName.textContent = fullName.slice(0, idx);
+        introBar.style.width = `${Math.min(100, (idx / fullName.length) * 100)}%`;
+        if (idx >= fullName.length) clearInterval(typeTimer);
+      }, 95);
+
+      function frame(now) {
+        if (introDone) return;
+        const cw = window.innerWidth, ch = window.innerHeight;
+        ictx.fillStyle = "rgba(4, 7, 15, 0.24)";
+        ictx.fillRect(0, 0, cw, ch);
+
+        pulses.forEach(p => {
+          ictx.strokeStyle = "rgba(56, 189, 248, 0.14)"; ictx.lineWidth = 1.5;
+          ictx.beginPath(); ictx.moveTo(0, p.y); ictx.lineTo(cw, p.y); ictx.stroke();
+          p.x += p.speed; if (p.x > cw + 60) p.x = -60;
+          const grad = ictx.createLinearGradient(p.x - 50, p.y, p.x + 20, p.y);
+          grad.addColorStop(0, "transparent"); grad.addColorStop(1, p.color);
+          ictx.strokeStyle = grad; ictx.lineWidth = 3;
+          ictx.beginPath(); ictx.moveTo(p.x - 50, p.y); ictx.lineTo(p.x, p.y); ictx.stroke();
+        });
+
+        ictx.font = "700 13px monospace"; ictx.textAlign = "center";
+        drops.forEach(d => {
+          ictx.fillStyle = `rgba(56, 189, 248, ${d.alpha})`;
+          ictx.fillText(d.sym, d.x, d.y);
+          d.y += d.speed;
+          if (d.y > ch + 30) { d.y = -24; d.sym = SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)]; }
+        });
+
+        if (now - startTime > 3600) { closeIntro(); return; }
+        introRaf = requestAnimationFrame(frame);
+      }
+      introRaf = requestAnimationFrame(frame);
+    }
+
+    function closeIntro() {
+      if (introDone) return;
+      introDone = true; cancelAnimationFrame(introRaf);
+      introEl.classList.add("hide");
+      setTimeout(() => { introEl.style.display = "none"; fitToView(); }, 650);
+    }
+    window.addEventListener("resize", () => { resizeIntro(); fitToView(); });
+    document.getElementById("skipBtn").onclick = closeIntro;
+    initIntro();
+
+    /* ===== مكتبة العناصر ===== */
+    const ITEMS = [
+      { type: "psu", name: "باور سبلاي", cat: "power", kind: "src", v: 12, r: 0.2, meta: "0–30V DC" },
+      { type: "bat", name: "بطارية 9V", cat: "power", kind: "src", v: 9, r: 0.5, meta: "9V Cell" },
+      { type: "gnd", name: "أرضي GND", cat: "power", kind: "gnd", v: 0, r: 0, meta: "0V Ref" },
+      { type: "res", name: "مقاومة", cat: "passive", kind: "load", r: 220, meta: "220Ω" },
+      { type: "cap", name: "مكثف", cat: "passive", kind: "load", r: 500, meta: "100μF" },
+      { type: "ind", name: "ملف", cat: "passive", kind: "load", r: 25, meta: "10mH" },
+      { type: "fuse", name: "فيوز", cat: "passive", kind: "load", r: 0.2, meta: "2A Fuse" },
+      { type: "diode", name: "دايود", cat: "semi", kind: "load", r: 12, meta: "1N4007" },
+      { type: "npn", name: "ترانزستور NPN", cat: "semi", kind: "load", r: 90, meta: "2N2222" },
+      { type: "mos", name: "موسفيت", cat: "semi", kind: "load", r: 15, meta: "IRFZ44N" },
+      { type: "ic555", name: "مؤقت 555", cat: "semi", kind: "load", r: 120, meta: "NE555" },
+      { type: "reg", name: "منظم 5V", cat: "semi", kind: "load", r: 40, meta: "7805" },
+      { type: "sw", name: "مفتاح", cat: "io", kind: "sw", r: 0.1, open: false, meta: "SPST" },
+      { type: "led", name: "مصباح LED", cat: "io", kind: "load", r: 60, meta: "5mm Green" },
+      { type: "motor", name: "موتور DC", cat: "io", kind: "load", r: 35, meta: "12V Gear" },
+      { type: "buzz", name: "بازر", cat: "io", kind: "load", r: 80, meta: "Piezo" }
+    ];
+    const ITEM_MAP = Object.fromEntries(ITEMS.map(i => [i.type, i]));
+    const CATS = [
+      { id: "all", label: "الكل" }, { id: "power", label: "طاقة" },
+      { id: "passive", label: "سلبية" }, { id: "semi", label: "ICs" }, { id: "io", label: "إخراج" }
+    ];
+
+    function svgArt(type) {
+      const arts = {
+        psu: `<svg viewBox="0 0 84 26" height="20"><rect x="4" y="4" width="76" height="18" rx="4" fill="rgba(56,189,248,0.12)" stroke="#38bdf8" stroke-width="1.8"/><text x="42" y="17" fill="#7dd3fc" font-size="10" font-weight="700" text-anchor="middle">DC PSU</text></svg>`,
+        bat: `<svg viewBox="0 0 84 26" height="20"><line x1="10" y1="13" x2="36" y2="13" stroke="#f87171" stroke-width="2"/><line x1="36" y1="4" x2="36" y2="22" stroke="#f87171" stroke-width="3"/><line x1="48" y1="8" x2="48" y2="18" stroke="#60a5fa" stroke-width="2"/><line x1="48" y1="13" x2="74" y2="13" stroke="#60a5fa" stroke-width="2"/></svg>`,
+        gnd: `<svg viewBox="0 0 84 26" height="20"><line x1="42" y1="3" x2="42" y2="12" stroke="#94a3b8" stroke-width="2"/><line x1="24" y1="12" x2="60" y2="12" stroke="#cbd5e1" stroke-width="2.5"/><line x1="31" y1="18" x2="53" y2="18" stroke="#94a3b8" stroke-width="2"/></svg>`,
+        res: `<svg viewBox="0 0 84 26" height="20"><polyline points="4,13 18,13 24,5 34,21 44,5 54,21 62,13 80,13" fill="none" stroke="#f59e0b" stroke-width="2.2"/></svg>`,
+        led: `<svg viewBox="0 0 84 26" height="20"><polygon points="34,5 34,21 54,13" fill="rgba(34,197,94,0.22)" stroke="#22c55e" stroke-width="2"/><line x1="54" y1="5" x2="54" y2="21" stroke="#22c55e" stroke-width="2.5"/><line x1="18" y1="13" x2="34" y2="13" stroke="#22c55e" stroke-width="2"/><line x1="54" y1="13" x2="80" y2="13" stroke="#22c55e" stroke-width="2"/></svg>`,
+        sw: `<svg viewBox="0 0 84 26" height="20"><circle cx="24" cy="13" r="3.5" fill="#38bdf8"/><circle cx="60" cy="13" r="3.5" fill="#38bdf8"/><line x1="24" y1="13" x2="58" y2="5" stroke="#38bdf8" stroke-width="2.2"/></svg>`
+      };
+      return arts[type] || `<svg viewBox="0 0 84 26" height="20"><rect x="14" y="4" width="56" height="18" rx="3" fill="rgba(148,163,184,0.1)" stroke="#94a3b8" stroke-width="1.6"/><text x="42" y="17" fill="#e2e8f0" font-size="9.5" font-weight="700" text-anchor="middle">${type.toUpperCase()}</text></svg>`;
+    }
+
+    const state = {
+      running: true, mode: "wire", cutMode: false,
+      scale: 1, panX: 0, panY: 0,
+      nodes: [], wires: [], tracks: [], activeTrack: null,
+      dragWire: null, hoverPin: null,
+      selectedId: null, seq: 1,
+      currentMa: 0, voltage: 0,
+      activeCat: "all", searchQ: ""
+    };
+
+    const stageWrap = document.getElementById("stageWrap");
+    const stage = document.getElementById("stage");
+    const wireSvg = document.getElementById("wireLayerSvg");
+    const pcbSvg = document.getElementById("pcbLayerSvg");
+    const snap = v => Math.round(v / 20) * 20;
+
+    function applyTransform() {
+      stage.style.transform = `translate(${state.panX}px, ${state.panY}px) scale(${state.scale})`;
+    }
+
+    function fitToView() {
+      const rect = stageWrap.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      if (!state.nodes.length) { state.scale = 1; state.panX = 0; state.panY = 0; applyTransform(); return; }
+      const minX = Math.min(...state.nodes.map(n => n.x)) - 20;
+      const maxX = Math.max(...state.nodes.map(n => n.x + 98)) + 20;
+      const minY = Math.min(...state.nodes.map(n => n.y)) - 48;
+      const maxY = Math.max(...state.nodes.map(n => n.y + 72)) + 20;
+      const bw = Math.max(120, maxX - minX), bh = Math.max(120, maxY - minY);
+      state.scale = Math.max(0.4, Math.min(1.05, Math.min(rect.width / bw, rect.height / bh)));
+      state.panX = (rect.width - bw * state.scale) / 2 - minX * state.scale;
+      state.panY = (rect.height - bh * state.scale) / 2 - minY * state.scale;
+      applyTransform();
+    }
+
+    function renderChips() {
+      const wrap = document.getElementById("catChips"); wrap.innerHTML = "";
+      CATS.forEach(c => {
+        const b = document.createElement("div");
+        b.className = `chip ${state.activeCat === c.id ? "active" : ""}`;
+        b.textContent = c.label;
+        b.onclick = () => { state.activeCat = c.id; renderChips(); renderLib(); };
+        wrap.appendChild(b);
+      });
+    }
+
+    function renderLib() {
+      const q = state.searchQ.trim().toLowerCase(), grid = document.getElementById("libGrid"); grid.innerHTML = "";
+      const list = ITEMS.filter(i => (state.activeCat === "all" || i.cat === state.activeCat) && (!q || (i.name + i.type + i.meta).toLowerCase().includes(q)));
+      if (!list.length) { grid.innerHTML = `<div style="grid-column:1/-1;color:var(--muted);font-size:0.8rem;">لا توجد نتائج.</div>`; return; }
+      list.forEach(i => {
+        const card = document.createElement("div"); card.className = "lib-card";
+        card.innerHTML = `<div class="lib-card-top"><span>${i.name}</span><span class="comp-tag">${i.type.toUpperCase()}</span></div>${svgArt(i.type)}<div class="lib-card-meta"><span>${i.meta}</span><span>+ إضافة</span></div>`;
+        card.onclick = () => {
+          const rect = stageWrap.getBoundingClientRect();
+          addNode(i.type, snap((rect.width / 2 - state.panX) / state.scale - 49), snap((rect.height / 2 - state.panY) / state.scale - 36));
+          document.getElementById("dLib").classList.remove("open");
+        };
+        grid.appendChild(card);
+      });
+    }
+    const libSearch = document.getElementById("libSearch");
+    libSearch.oninput = e => { state.searchQ = e.target.value; renderLib(); };
+    document.getElementById("clearSearchBtn").onclick = () => { state.searchQ = ""; libSearch.value = ""; state.activeCat = "all"; renderChips(); renderLib(); };
+    renderChips(); renderLib();
+
+    document.querySelectorAll("nav.bar button").forEach(btn => {
+      btn.onclick = () => {
+        const id = btn.dataset.d, el = document.getElementById(id), open = el.classList.contains("open");
+        document.querySelectorAll(".drawer").forEach(d => d.classList.remove("open"));
+        if (!open) el.classList.add("open");
+        if (id === "dProp") renderProps();
+      };
+    });
+
+    function addNode(type, x, y, rot = 0) {
+      const def = ITEM_MAP[type];
+      const n = { id: "c" + (state.seq++), type, name: def.name, kind: def.kind, x, y, rot, v: type === "psu" ? Number(document.getElementById("psuV").value) : (def.v ?? 0), r: def.r ?? 10, open: !!def.open, active: false, short: false };
+      state.nodes.push(n); state.selectedId = n.id; solve(); render(); persist(); return n;
+    }
+
+    const runBtn = document.getElementById("runBtn");
+    runBtn.onclick = () => { state.running = !state.running; runBtn.textContent = state.running ? "تشغيل" : "إيقاف"; runBtn.classList.toggle("on", state.running); solve(); render(); };
+
+    const modeBtn = document.getElementById("modeBtn");
+    modeBtn.onclick = () => {
+      state.mode = state.mode === "wire" ? "pcb" : "wire";
+      state.cutMode = false; document.getElementById("cutBtn").classList.remove("cut");
+      modeBtn.textContent = state.mode === "wire" ? "أسلاك" : "PCB";
+      modeBtn.classList.toggle("pcb", state.mode === "pcb");
+      stageWrap.classList.toggle("pcb-mode", state.mode === "pcb");
+      render();
+    };
+
+    const cutBtn = document.getElementById("cutBtn");
+    cutBtn.onclick = () => { state.cutMode = !state.cutMode; cutBtn.classList.toggle("cut", state.cutMode); };
+
+    document.getElementById("rotBtn").onclick = () => {
+      const n = state.nodes.find(x => x.id === state.selectedId);
+      if (!n) return; n.rot = (n.rot + 90) % 360; render(); persist();
+    };
+    document.getElementById("fitBtn").onclick = fitToView;
+    document.getElementById("zIn").onclick = () => { state.scale = Math.min(2.2, +(state.scale + 0.15).toFixed(2)); applyTransform(); };
+    document.getElementById("zOut").onclick = () => { state.scale = Math.max(0.4, +(state.scale - 0.15).toFixed(2)); applyTransform(); };
+
+    document.querySelectorAll("[data-preset]").forEach(btn => {
+      btn.onclick = () => {
+        state.nodes = []; state.wires = []; state.tracks = []; state.seq = 1;
+        const p = btn.dataset.preset;
+        const n1 = addNode("psu", 20, 90), n2 = addNode("res", 140, 90), n3 = addNode("led", 260, 90);
+        state.wires.push({ from: { nodeId: n1.id, side: "l" }, to: { nodeId: n2.id, side: "r" } });
+        if (p === "switch") {
+          const sw = addNode("sw", 200, 190);
+          state.wires.push({ from: { nodeId: n2.id, side: "l" }, to: { nodeId: sw.id, side: "r" } }, { from: { nodeId: sw.id, side: "l" }, to: { nodeId: n3.id, side: "r" } });
+        } else if (p === "divider") {
+          n2.r = 1000; const r2 = addNode("res", 260, 190); r2.r = 1000; const gnd = addNode("gnd", 380, 190);
+          state.wires.push({ from: { nodeId: n2.id, side: "l" }, to: { nodeId: r2.id, side: "r" } }, { from: { nodeId: r2.id, side: "l" }, to: { nodeId: gnd.id, side: "r" } });
+        } else {
+          state.wires.push({ from: { nodeId: n2.id, side: "l" }, to: { nodeId: n3.id, side: "r" } });
+        }
+        solve(); render(); fitToView(); persist();
+        document.getElementById("dLib").classList.remove("open");
+      };
+    });
+
+    const psuV = document.getElementById("psuV"), psuI = document.getElementById("psuI");
+    function syncPsu() {
+      document.getElementById("psuVLbl").textContent = `${Number(psuV.value).toFixed(1)}V`;
+      document.getElementById("psuILbl").textContent = `${Number(psuI.value).toFixed(1)}A`;
+      state.nodes.forEach(n => { if (n.type === "psu") n.v = Number(psuV.value); });
+      solve(); render(); persist();
+    }
+    psuV.oninput = syncPsu; psuI.oninput = syncPsu;
+
+    function solve() {
+      state.nodes.forEach(n => { n.active = false; n.short = false; });
+      state.voltage = 0; state.currentMa = 0;
+      const stEl = document.getElementById("hudState");
+      if (!state.running) { stEl.textContent = "متوقف"; updateHud(); return; }
+      const srcs = state.nodes.filter(n => n.kind === "src");
+      if (!srcs.length) { stEl.textContent = "بدون مصدر"; updateHud(); return; }
+
+      const adj = new Map(); state.nodes.forEach(n => adj.set(n.id, []));
+      state.wires.forEach(w => {
+        const a = state.nodes.find(n => n.id === w.from.nodeId), b = state.nodes.find(n => n.id === w.to.nodeId);
+        if (!a || !b || (a.kind === "sw" && a.open) || (b.kind === "sw" && b.open)) return;
+        adj.get(a.id).push(b.id); adj.get(b.id).push(a.id);
+      });
+
+      const vis = new Set(srcs.map(s => s.id)), q = [...vis];
+      while (q.length) { const u = q.shift(); for (const v of (adj.get(u) || [])) if (!vis.has(v)) { vis.add(v); q.push(v); } }
+      const loads = state.nodes.filter(n => vis.has(n.id) && n.kind === "load");
+      const vTot = srcs.reduce((s, n) => s + Number(n.v || 0), 0);
+
+      if (!loads.length) {
+        if (state.wires.length && vTot > 0) {
+          srcs.forEach(s => s.short = true); stEl.innerHTML = `<span style="color:var(--red)">قصر</span>`;
+          state.voltage = vTot; state.currentMa = Number(psuI.value) * 1000; updateHud(); return;
+        }
+        stEl.textContent = "مفتوحة"; updateHud(); return;
+      }
+
+      const rTot = loads.reduce((s, n) => s + Math.max(Number(n.r || 1), 1), 0);
+      const iA = Math.min(vTot / rTot, Number(psuI.value));
+      loads.forEach(n => { if (iA >= 0.005) n.active = true; });
+      state.voltage = vTot; state.currentMa = iA * 1000;
+      stEl.innerHTML = `<span style="color:var(--green)">فعّالة</span>`; updateHud();
+    }
+
+    function updateHud() {
+      document.getElementById("hudV").textContent = `${state.voltage.toFixed(1)}V`;
+      document.getElementById("hudI").textContent = `${state.currentMa.toFixed(1)}mA`;
+      document.getElementById("hudP").textContent = `${(state.voltage * (state.currentMa / 1000)).toFixed(2)}W`;
+    }
+
+    const activePointers = new Map();
+    let panStart = null, lastPinchDist = null;
+    function toStageCoords(cx, cy) { const r = stageWrap.getBoundingClientRect(); return { x: (cx - r.left - state.panX) / state.scale, y: (cy - r.top - state.panY) / state.scale }; }
+
+    stageWrap.addEventListener("pointerdown", e => {
+      if (e.target.closest(".comp")) return;
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activePointers.size === 2) { const pts = [...activePointers.values()]; lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y); panStart = null; return; }
+      const pt = toStageCoords(e.clientX, e.clientY);
+      if (state.mode === "pcb") { state.activeTrack = { layer: document.getElementById("pcbLayer").value, width: Number(document.getElementById("pcbWidth").value) || 4, pts: [{ x: snap(pt.x), y: snap(pt.y) }] }; state.tracks.push(state.activeTrack); renderPcb(); }
+      else { panStart = { x: e.clientX - state.panX, y: e.clientY - state.panY }; }
+    });
+
+    stageWrap.addEventListener("pointermove", e => {
+      if (activePointers.has(e.pointerId)) activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activePointers.size === 2 && lastPinchDist) { const pts = [...activePointers.values()]; const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y); state.scale = Math.max(0.4, Math.min(2.2, state.scale * (dist / lastPinchDist))); lastPinchDist = dist; applyTransform(); return; }
+      if (state.dragWire) { const pt = toStageCoords(e.clientX, e.clientY); state.dragWire.x = pt.x; state.dragWire.y = pt.y; const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest(".pin"); state.hoverPin = hit ? { nodeId: hit.dataset.nid, side: hit.dataset.s } : null; renderWires(); return; }
+      if (state.mode === "pcb" && state.activeTrack) { const pt = toStageCoords(e.clientX, e.clientY); const sx = snap(pt.x), sy = snap(pt.y), last = state.activeTrack.pts.at(-1); if (!last || last.x !== sx || last.y !== sy) { state.activeTrack.pts.push({ x: sx, y: sy }); renderPcb(); } }
+      else if (panStart) { state.panX = e.clientX - panStart.x; state.panY = e.clientY - panStart.y; applyTransform(); }
+    });
+
+    function finishPointer(e) {
+      activePointers.delete(e.pointerId); if (activePointers.size < 2) lastPinchDist = null; if (activePointers.size === 0) panStart = null;
+      if (state.dragWire) {
+        const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest(".pin");
+        const target = hit ? { nodeId: hit.dataset.nid, side: hit.dataset.s } : state.hoverPin;
+        if (target && !(target.nodeId === state.dragWire.from.nodeId && target.side === state.dragWire.from.side)) { state.wires.push({ from: state.dragWire.from, to: target }); solve(); persist(); }
+        state.dragWire = null; state.hoverPin = null; render();
+      }
+      if (state.activeTrack) { state.activeTrack = null; persist(); }
+    }
+    window.addEventListener("pointerup", finishPointer); window.addEventListener("pointercancel", finishPointer);
+
+    function pinPos(node, side) {
+      const cx = node.x + 49, cy = node.y + 36, dx = side === "l" ? 49 : -49, rad = (node.rot || 0) * Math.PI / 180;
+      return { x: cx + dx * Math.cos(rad), y: cy + dx * Math.sin(rad) };
+    }
+
+    function renderPcb() {
+      pcbSvg.innerHTML = "";
+      state.tracks.forEach(t => {
+        if (t.pts.length < 2) return;
+        const d = t.pts.map((p, i) => `${i ? "L" : "M"} ${p.x} ${p.y}`).join(" ");
+        const el = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        el.setAttribute("d", d); el.setAttribute("stroke", t.layer === "top" ? "#f59e0b" : "#3b82f6"); el.setAttribute("stroke-width", t.width); el.setAttribute("fill", "none"); el.setAttribute("stroke-linecap", "round"); el.setAttribute("stroke-linejoin", "round");
+        pcbSvg.appendChild(el);
+      });
+    }
+
+    function renderWires() {
+      wireSvg.innerHTML = "";
+      const flowing = state.running && state.currentMa > 0.5;
+      state.wires.forEach((w, idx) => {
+        const a = state.nodes.find(n => n.id === w.from.nodeId), b = state.nodes.find(n => n.id === w.to.nodeId);
+        if (!a || !b) return;
+        const p1 = pinPos(a, w.from.side), p2 = pinPos(b, w.to.side), mx = (p1.x + p2.x) / 2;
+        const d = `M ${p1.x} ${p1.y} C ${mx} ${p1.y}, ${mx} ${p2.y}, ${p2.x} ${p2.y}`;
+        const vis = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        vis.setAttribute("d", d); vis.setAttribute("stroke", flowing ? "#22c55e" : "#38bdf8"); vis.setAttribute("stroke-width", "3.2"); vis.setAttribute("fill", "none"); vis.setAttribute("class", `wire-vis ${flowing ? "wire-flow" : ""}`);
+        wireSvg.appendChild(vis);
+        const hit = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        hit.setAttribute("d", d); hit.setAttribute("stroke", "transparent"); hit.setAttribute("stroke-width", "20"); hit.setAttribute("fill", "none"); hit.setAttribute("class", "wire-hit");
+        hit.onclick = ev => { ev.stopPropagation(); if (!state.cutMode) return; state.wires.splice(idx, 1); solve(); render(); persist(); };
+        wireSvg.appendChild(hit);
+      });
+      if (state.dragWire) {
+        const a = state.nodes.find(n => n.id === state.dragWire.from.nodeId);
+        if (a) {
+          const p1 = pinPos(a, state.dragWire.from.side);
+          const el = document.createElementNS("http://www.w3.org/2000/svg", "path");
+          el.setAttribute("d", `M ${p1.x} ${p1.y} L ${state.dragWire.x} ${state.dragWire.y}`); el.setAttribute("stroke", "#facc15"); el.setAttribute("stroke-width", "3"); el.setAttribute("stroke-dasharray", "6 4"); el.setAttribute("fill", "none");
+          wireSvg.appendChild(el);
+        }
+      }
+    }
+
+    function render() {
+      stage.querySelectorAll(".comp").forEach(e => e.remove());
+      state.nodes.forEach(n => {
+        const el = document.createElement("div");
+        el.className = `comp ${n.id === state.selectedId ? "sel" : ""} ${n.active ? "active" : ""} ${n.short ? "short" : ""}`;
+        el.style.left = n.x + "px"; el.style.top = n.y + "px"; el.style.transform = `rotate(${n.rot || 0}deg)`;
+        const val = n.kind === "src" ? `${n.v}V` : n.kind === "sw" ? (n.open ? "OPEN" : "CLOSE") : `${n.r}Ω`;
+        const hL = state.hoverPin?.nodeId === n.id && state.hoverPin?.side === "l" ? "target" : "";
+        const hR = state.hoverPin?.nodeId === n.id && state.hoverPin?.side === "r" ? "target" : "";
+        el.innerHTML = `<div class="pin l ${hL}" data-nid="${n.id}" data-s="l">+</div><div class="comp-top"><span class="comp-name">${n.name}</span><span class="comp-tag">${n.type.toUpperCase()}</span></div><div class="comp-body"><span class="led-bulb"></span>${svgArt(n.type)}</div><div class="comp-foot"><span class="pol plus">+</span><span>${val}</span><span class="pol minus">-</span></div><div class="pin r ${hR}" data-nid="${n.id}" data-s="r">-</div>`;
+        el.addEventListener("pointerdown", e => {
+          if (e.target.classList.contains("pin")) return;
+          e.stopPropagation(); state.selectedId = n.id;
+          const sx = e.clientX / state.scale - n.x, sy = e.clientY / state.scale - n.y;
+          el.setPointerCapture(e.pointerId);
+          const move = ev => { n.x = snap(ev.clientX / state.scale - sx); n.y = snap(ev.clientY / state.scale - sy); el.style.left = n.x + "px"; el.style.top = n.y + "px"; renderWires(); };
+          const up = () => { el.releasePointerCapture(e.pointerId); el.removeEventListener("pointermove", move); el.removeEventListener("pointerup", up); persist(); };
+          el.addEventListener("pointermove", move); el.addEventListener("pointerup", up); render();
+        });
+        el.querySelectorAll(".pin").forEach(p => {
+          p.addEventListener("pointerdown", e => { e.stopPropagation(); if (state.mode !== "wire" || state.cutMode) return; const pt = toStageCoords(e.clientX, e.clientY); state.dragWire = { from: { nodeId: n.id, side: p.dataset.s }, x: pt.x, y: pt.y }; renderWires(); });
+        });
+        stage.appendChild(el);
+      });
+      renderPcb(); renderWires();
+    }
+
+    function renderProps() {
+      const box = document.getElementById("propContent"), n = state.nodes.find(x => x.id === state.selectedId);
+      if (!n) { box.textContent = "اختر عنصرًا من اللوحة."; return; }
+      let h = `<div style="font-weight:700;margin-bottom:8px;">${n.name} (${n.type.toUpperCase()})</div>`;
+      if (n.kind === "src") h += `<div class="field"><label>الجهد (V)</label><input type="number" id="pV" value="${n.v}" step="0.5"/></div>`;
+      if (n.kind === "load") h += `<div class="field"><label>المقاومة (Ω)</label><input type="number" id="pR" value="${n.r}" min="1"/></div>`;
+      if (n.kind === "sw") h += `<div class="field"><label>المفتاح</label><select id="pOpen"><option value="false" ${!n.open?"selected":""}>مغلق</option><option value="true" ${n.open?"selected":""}>مفتوح</option></select></div>`;
+      box.innerHTML = h;
+      document.getElementById("pV")?.addEventListener("input", e => { n.v = Number(e.target.value); solve(); render(); persist(); });
+      document.getElementById("pR")?.addEventListener("input", e => { n.r = Number(e.target.value); solve(); render(); persist(); });
+      document.getElementById("pOpen")?.addEventListener("change", e => { n.open = e.target.value === "true"; solve(); render(); persist(); });
+    }
+
+    const scope = document.getElementById("scope"), sctx = scope.getContext("2d");
+    let phase = 0;
+    function drawScope() {
+      sctx.clearRect(0, 0, scope.width, scope.height); sctx.strokeStyle = "rgba(56,189,248,0.18)"; sctx.beginPath(); sctx.moveTo(0, 60); sctx.lineTo(scope.width, 60); sctx.stroke();
+      const amp = state.running ? Math.min(48, (state.currentMa / 1000) * 35) : 0;
+      sctx.strokeStyle = "#22c55e"; sctx.lineWidth = 2; sctx.beginPath();
+      for (let x = 0; x < scope.width; x++) { const y = 60 + Math.sin(x * 0.05 + phase) * amp; x === 0 ? sctx.moveTo(x, y) : sctx.lineTo(x, y); }
+      sctx.stroke(); phase += 0.14; requestAnimationFrame(drawScope);
+    }
+    drawScope();
+
+    document.getElementById("delNodeBtn").onclick = () => {
+      if (!state.selectedId) return;
+      state.nodes = state.nodes.filter(n => n.id !== state.selectedId);
+      state.wires = state.wires.filter(w => w.from.nodeId !== state.selectedId && w.to.nodeId !== state.selectedId);
+      state.selectedId = null; solve(); render(); persist();
+    };
+    document.getElementById("undoTrack").onclick = () => { state.tracks.pop(); renderPcb(); persist(); };
+    document.getElementById("clearAll").onclick = () => { state.nodes = []; state.wires = []; state.tracks = []; state.selectedId = null; solve(); render(); persist(); };
+
+    const ioBox = document.getElementById("ioBox");
+    document.getElementById("exportBtn").onclick = () => { ioBox.value = JSON.stringify({ nodes: state.nodes, wires: state.wires, tracks: state.tracks, seq: state.seq }); };
+    document.getElementById("importBtn").onclick = () => {
+      try { const d = JSON.parse(ioBox.value); state.nodes = d.nodes || []; state.wires = d.wires || []; state.tracks = d.tracks || []; state.seq = d.seq || 1; solve(); render(); fitToView(); persist(); } catch {}
+    };
+
+    function persist() { try { localStorage.setItem("voltlab_studio_v4", JSON.stringify({ nodes: state.nodes, wires: state.wires, tracks: state.tracks, seq: state.seq })); } catch {} }
+
+    (() => {
+      try {
+        const raw = localStorage.getItem("voltlab_studio_v4");
+        if (raw) { const d = JSON.parse(raw); if (d.nodes?.length) { state.nodes = d.nodes; state.wires = d.wires || []; state.tracks = d.tracks || []; state.seq = d.seq || 1; solve(); render(); requestAnimationFrame(fitToView); return; } }
+      } catch {}
+      addNode("psu", 20, 90); addNode("res", 140, 90); addNode("led", 260, 90);
+      state.wires.push({ from: { nodeId: "c1", side: "l" }, to: { nodeId: "c2", side: "r" } }, { from: { nodeId: "c2", side: "l" }, to: { nodeId: "c3", side: "r" } });
+      solve(); render(); requestAnimationFrame(fitToView);
+    })();
+  </script>
+</body>
+</html>
